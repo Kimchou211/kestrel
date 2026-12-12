@@ -35,19 +35,20 @@ The regular npm install completed without `--legacy-peer-deps`; it is not requir
    ```
 
 3. **Configure public Worker values.** Edit the `vars` in `wrangler.jsonc` before deployment. Set `APP_URL` to the final HTTPS frontend origin and set `MT5_BRIDGE_URL` to the bridge's HTTPS Cloudflare Tunnel URL (or leave it empty until the bridge is available). Keep public values out of the secrets list.
-4. **Set Worker secrets.** The original `.env` contains seven secret keys. Run the commands from the project root and provide each matching value to Wrangler's prompt. The values are intentionally not printed in this guide or stored in `wrangler.jsonc`.
+4. **Create the Worker, then set Worker secrets.** Local `.env` and `.dev.vars` files are not uploaded to Cloudflare. The first deployment can create the Worker without secrets; integrations that need missing secrets will remain unavailable until they are configured. After the first deployment, open **Workers & Pages → kestrel → Settings → Variables and Secrets** and add the needed values as secrets. Alternatively, run the commands below from the project root and provide each value to Wrangler's prompt. The values are intentionally not printed in this guide or stored in `wrangler.jsonc`.
 
    ```powershell
    npx wrangler secret put GEMINI_API_KEY
    npx wrangler secret put DEEPSEEK_API_KEY
+   npx wrangler secret put MT5_BRIDGE_TOKEN
+   npx wrangler secret put NEON_DATABASE_URL
    npx wrangler secret put OPENAI_API_KEY
    npx wrangler secret put SELF_HOSTED_LLM_API_KEY
-   npx wrangler secret put NEON_DATABASE_URL
    npx wrangler secret put TELEGRAM_BOT_TOKEN
    npx wrangler secret put TELEGRAM_CHAT_ID
    ```
 
-   `MT5_BRIDGE_TOKEN` was not present in the original `.env` and is not included in the seven-secret restore. Configure it separately only when enabling the MT5 bridge. `FIREBASE_PROJECT_ID` is a public Worker variable and must match the Firebase web app's project.
+   Configure the secrets for the integrations you use. `MT5_BRIDGE_TOKEN` must match the token set on the MT5 bridge machine. `FIREBASE_PROJECT_ID` is a public Worker variable and must match the Firebase web app's project.
 
 5. **Run the migration only against the test branch first.** In PowerShell, enter the branch URL as a secure prompt, run the migration, then clear the process environment variable:
 

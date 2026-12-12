@@ -51,18 +51,6 @@
     "DEFAULT_RISK_PER_TRADE_PCT": "1.0",
     "MT5_TERMINAL_PATH": "C:\\Program Files\\MetaTrader 5\\terminal64.exe"
   },
-  "secrets": {
-    "required": [
-      "GEMINI_API_KEY",
-      "DEEPSEEK_API_KEY",
-      "OPENAI_API_KEY",
-      "SELF_HOSTED_LLM_API_KEY",
-      "NEON_DATABASE_URL",
-      "TELEGRAM_BOT_TOKEN",
-      "TELEGRAM_CHAT_ID",
-      "MT5_BRIDGE_TOKEN"
-    ]
-  },
   "observability": {
     "enabled": true,
     "traces": {
