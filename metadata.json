@@ -1,0 +1,6 @@
+{
+  "name": "Kestrel Desk",
+  "description": "Institutional AI Trading Analysis Platform with Multi-Timeframe ICT, BBMA, Order Flow, Auto Chart Annotations, Risk Calculator, Trading Journal, and Backtest Engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

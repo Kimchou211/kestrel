@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Trader account preferences, risk settings, and alert configuration.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "accountBalance": { "type": "number" },
+        "riskPerTradePct": { "type": "number" },
+        "strictMode": { "type": "boolean" },
+        "telegramChatId": { "type": "string", "maxLength": 64 },
+        "webPushEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "accountBalance", "riskPerTradePct", "strictMode", "createdAt", "updatedAt"]
+    },
+    "TradingSignal": {
+      "title": "TradingSignal",
+      "description": "High-conviction multi-timeframe ICT and BBMA trading desk signal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "style": { "type": "string", "enum": ["Scalping", "Intraday", "Swing"] },
+        "primaryTimeframe": { "type": "string", "maxLength": 10 },
+        "direction": { "type": "string", "enum": ["BUY", "SELL", "NO_TRADE"] },
+        "confidence": { "type": "number" },
+        "highConviction": { "type": "boolean" },
+        "session": { "type": "string", "enum": ["Asian", "London", "New York", "London/NY Overlap"] },
+        "entry": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "takeProfit1": { "type": "number" },
+        "takeProfit2": { "type": "number" },
+        "invalidation": { "type": "number" },
+        "riskReward": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["ACTIVE", "HIT_TP", "HIT_SL", "INVALIDATED", "ARCHIVED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "symbol", "style", "primaryTimeframe", "direction", "confidence", "highConviction", "session", "entry", "stopLoss", "takeProfit1", "invalidation", "riskReward", "status", "createdAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Executed trade log used for performance metrics and self-learning prompt calibration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "signalId": { "type": "string", "maxLength": 128 },
+        "symbol": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "direction": { "type": "string", "enum": ["BUY", "SELL"] },
+        "style": { "type": "string", "enum": ["Scalping", "Intraday", "Swing"] },
+        "entryPrice": { "type": "number" },
+        "exitPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "takeProfit": { "type": "number" },
+        "lotSize": { "type": "number" },
+        "outcome": { "type": "string", "enum": ["WIN", "LOSS", "BREAKEVEN", "OPEN"] },
+        "pnlUsd": { "type": "number" },
+        "rMultiple": { "type": "number" },
+        "bbmaSequence": { "type": "string", "maxLength": 120 },
+        "ictConfluence": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "lessonsLearned": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "symbol", "direction", "style", "entryPrice", "stopLoss", "takeProfit", "lotSize", "outcome", "pnlUsd", "rMultiple", "createdAt", "updatedAt"]
+    },
+    "BacktestRun": {
+      "title": "BacktestRun",
+      "description": "Saved historical strategy backtest summary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "style": { "type": "string", "enum": ["Scalping", "Intraday", "Swing"] },
+        "timeframe": { "type": "string", "maxLength": 10 },
+        "strictMode": { "type": "boolean" },
+        "totalTrades": { "type": "number" },
+        "winRate": { "type": "number" },
+        "profitFactor": { "type": "number" },
+        "netR": { "type": "number" },
+        "maxDrawdownR": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "symbol", "style", "timeframe", "strictMode", "totalTrades", "winRate", "profitFactor", "netR", "maxDrawdownR", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private trader profile and risk/alert settings owned by userId."
+    },
+    "/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/TradingSignal" },
+      "description": "Persisted high-conviction AI trading signals scoped to userId."
+    },
+    "/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Trader execution journal entries scoped to userId."
+    },
+    "/backtestRuns/{runId}": {
+      "schema": { "$ref": "#/entities/BacktestRun" },
+      "description": "Historical backtest simulation records scoped to userId."
+    }
+  }
+}

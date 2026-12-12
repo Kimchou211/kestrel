@@ -1,0 +1,192 @@
+// Archived: Neon is the runtime database; Firebase is used only for Auth.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'accountBalance', 'riskPerTradePct', 'strictMode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'accountBalance', 'riskPerTradePct', 'strictMode', 'telegramChatId', 'webPushEnabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && data.accountBalance is number && data.accountBalance >= 0 && data.accountBalance <= 1000000000
+        && data.riskPerTradePct is number && data.riskPerTradePct > 0 && data.riskPerTradePct <= 100
+        && data.strictMode is bool
+        && (!('telegramChatId' in data) || (data.telegramChatId is string && data.telegramChatId.size() <= 64))
+        && (!('webPushEnabled' in data) || data.webPushEnabled is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradingSignal(data) {
+      return data.keys().hasAll(['id', 'userId', 'symbol', 'style', 'primaryTimeframe', 'direction', 'confidence', 'highConviction', 'session', 'entry', 'stopLoss', 'takeProfit1', 'invalidation', 'riskReward', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'symbol', 'style', 'primaryTimeframe', 'direction', 'confidence', 'highConviction', 'session', 'entry', 'stopLoss', 'takeProfit1', 'takeProfit2', 'invalidation', 'riskReward', 'summary', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.symbol is string && data.symbol.size() >= 3 && data.symbol.size() <= 20
+        && data.style in ['Scalping', 'Intraday', 'Swing']
+        && data.primaryTimeframe is string && data.primaryTimeframe.size() >= 1 && data.primaryTimeframe.size() <= 10
+        && data.direction in ['BUY', 'SELL', 'NO_TRADE']
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.highConviction is bool
+        && data.session in ['Asian', 'London', 'New York', 'London/NY Overlap']
+        && data.entry is number
+        && data.stopLoss is number
+        && data.takeProfit1 is number
+        && (!('takeProfit2' in data) || data.takeProfit2 is number)
+        && data.invalidation is number
+        && data.riskReward is number
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 4000))
+        && data.status in ['ACTIVE', 'HIT_TP', 'HIT_SL', 'INVALIDATED', 'ARCHIVED']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.keys().hasAll(['id', 'userId', 'symbol', 'direction', 'style', 'entryPrice', 'stopLoss', 'takeProfit', 'lotSize', 'outcome', 'pnlUsd', 'rMultiple', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'signalId', 'symbol', 'direction', 'style', 'entryPrice', 'exitPrice', 'stopLoss', 'takeProfit', 'lotSize', 'outcome', 'pnlUsd', 'rMultiple', 'bbmaSequence', 'ictConfluence', 'notes', 'lessonsLearned', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && (!('signalId' in data) || (data.signalId is string && data.signalId.size() <= 128))
+        && data.symbol is string && data.symbol.size() >= 3 && data.symbol.size() <= 20
+        && data.direction in ['BUY', 'SELL']
+        && data.style in ['Scalping', 'Intraday', 'Swing']
+        && data.entryPrice is number && data.entryPrice > 0
+        && (!('exitPrice' in data) || data.exitPrice is number)
+        && data.stopLoss is number && data.stopLoss > 0
+        && data.takeProfit is number && data.takeProfit > 0
+        && data.lotSize is number && data.lotSize > 0
+        && data.outcome in ['WIN', 'LOSS', 'BREAKEVEN', 'OPEN']
+        && data.pnlUsd is number
+        && data.rMultiple is number
+        && (!('bbmaSequence' in data) || (data.bbmaSequence is string && data.bbmaSequence.size() <= 120))
+        && (!('ictConfluence' in data) || (data.ictConfluence is string && data.ictConfluence.size() <= 240))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && (!('lessonsLearned' in data) || (data.lessonsLearned is string && data.lessonsLearned.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBacktestRun(data) {
+      return data.keys().hasAll(['id', 'userId', 'symbol', 'style', 'timeframe', 'strictMode', 'totalTrades', 'winRate', 'profitFactor', 'netR', 'maxDrawdownR', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'symbol', 'style', 'timeframe', 'strictMode', 'totalTrades', 'winRate', 'profitFactor', 'netR', 'maxDrawdownR', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.symbol is string && data.symbol.size() >= 3 && data.symbol.size() <= 20
+        && data.style in ['Scalping', 'Intraday', 'Swing']
+        && data.timeframe is string && data.timeframe.size() >= 1 && data.timeframe.size() <= 10
+        && data.strictMode is bool
+        && data.totalTrades is number && data.totalTrades >= 0
+        && data.winRate is number && data.winRate >= 0 && data.winRate <= 100
+        && data.profitFactor is number && data.profitFactor >= 0
+        && data.netR is number
+        && data.maxDrawdownR is number && data.maxDrawdownR >= 0
+        && data.createdAt is timestamp;
+    }
+
+    // Collection: users
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'accountBalance', 'riskPerTradePct', 'strictMode', 'telegramChatId', 'webPushEnabled', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Collection: signals
+    match /signals/{signalId} {
+      allow get: if isValidId(signalId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(signalId) && isSignedIn()
+        && isValidTradingSignal(incoming())
+        && incoming().id == signalId
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(signalId) && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidTradingSignal(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && existing().status == 'ACTIVE'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(signalId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Collection: journalEntries
+    match /journalEntries/{entryId} {
+      allow get: if isValidId(entryId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(entryId) && isSignedIn()
+        && isValidJournalEntry(incoming())
+        && incoming().id == entryId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(entryId) && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidJournalEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().outcome == 'OPEN' || incoming().outcome == existing().outcome)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['exitPrice', 'outcome', 'pnlUsd', 'rMultiple', 'notes', 'lessonsLearned', 'updatedAt']);
+      allow delete: if isValidId(entryId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Collection: backtestRuns
+    match /backtestRuns/{runId} {
+      allow get: if isValidId(runId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(runId) && isSignedIn()
+        && isValidBacktestRun(incoming())
+        && incoming().id == runId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(runId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Connection test doc (read-only ping)
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

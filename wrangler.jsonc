@@ -1,0 +1,72 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kestrel-desk",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "placement": {
+    "region": "aws:ap-southeast-1"
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "class_name": "RateLimitDurableObject"
+      }
+    ]
+  },
+  "exports": {
+    "RateLimitDurableObject": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "vars": {
+    "APP_URL": "MY_APP_URL",
+    "FIREBASE_PROJECT_ID": "gen-lang-client-0473278752",
+    "DEFAULT_LLM_PROVIDER": "gemini",
+    "GEMINI_MODEL": "gemini-4-hydrogen",
+    "DEEPSEEK_BASE_URL": "https://api.deepseek.com/v1",
+    "DEEPSEEK_MODEL": "deepseek-reasoner",
+    "OPENAI_BASE_URL": "https://api.openai.com/v1",
+    "OPENAI_MODEL": "gpt-4o",
+    "SELF_HOSTED_LLM_URL": "http://127.0.0.1:11434/v1",
+    "SELF_HOSTED_LLM_MODEL": "qwen2.5:7b",
+    "MT5_BRIDGE_URL": "http://127.0.0.1:8765",
+    "MT5_SYMBOL_SUFFIX": "",
+    "MT5_ACCOUNT_SERVER": "",
+    "DEFAULT_STRICT_MODE": "true",
+    "DEFAULT_ACCOUNT_BALANCE": "1000",
+    "DEFAULT_RISK_PER_TRADE_PCT": "1.0",
+    "MT5_TERMINAL_PATH": "C:\\Program Files\\MetaTrader 5\\terminal64.exe"
+  },
+  "secrets": {
+    "required": [
+      "GEMINI_API_KEY",
+      "DEEPSEEK_API_KEY",
+      "OPENAI_API_KEY",
+      "SELF_HOSTED_LLM_API_KEY",
+      "NEON_DATABASE_URL",
+      "TELEGRAM_BOT_TOKEN",
+      "TELEGRAM_CHAT_ID",
+      "MT5_BRIDGE_TOKEN"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}
