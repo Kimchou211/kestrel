@@ -361,13 +361,16 @@ app.use('/api/*', async (c, next) => {
 app.use('/api/*', async (c, next) => {
   const publicMarketRead =
     c.req.method === 'GET' && c.req.path.startsWith('/api/market/');
-  if (publicMarketRead && c.req.header('Authorization')) {
+  const guestAnalysis =
+    c.req.method === 'POST' && c.req.path === '/api/analyze-stream';
+  if ((publicMarketRead || guestAnalysis) && c.req.header('Authorization')) {
     return requireFirebaseAuth(c, next);
   }
   if (
     PUBLIC_PATHS.has(c.req.path) ||
     c.req.path.startsWith('/api/market-stream/') ||
-    publicMarketRead
+    publicMarketRead ||
+    guestAnalysis
   ) {
     return next();
   }
@@ -839,15 +842,39 @@ app.post('/api/analyze', async (c) => {
 });
 
 app.post('/api/analyze-stream', async (c) => {
-  const limited = await rateLimit(c, 'analysis', 5);
+  const authenticated = Boolean(c.req.header('Authorization'));
+  const limited = authenticated
+    ? await rateLimit(c, 'analysis', 5)
+    : await publicRateLimit(c, 'analysis', 2);
   if (limited) return limited;
+  const contentLength = Number(c.req.header('Content-Length') || 0);
+  if (contentLength > 1_000_000) {
+    return c.json({ error: 'Analysis request is too large.' }, 413);
+  }
   let input: unknown;
   try {
-    input = await c.req.json();
+    const body = await c.req.text();
+    if (encoder.encode(body).byteLength > 1_000_000) {
+      return c.json({ error: 'Analysis request is too large.' }, 413);
+    }
+    input = JSON.parse(body);
   } catch {
     return c.json({ error: 'Valid JSON analysis request is required.' }, 400);
   }
   if (!isRecord(input)) return c.json({ error: 'Valid analysis request is required.' }, 400);
+  if (
+    !authenticated &&
+    (!Array.isArray(input.liveMt5Snapshots) || input.liveMt5Snapshots.length !== 3)
+  ) {
+    return c.json({ error: 'Live MT5 snapshots are required for guest analysis.' }, 400);
+  }
+  const analysisInput = authenticated
+    ? input
+    : {
+        ...input,
+        llmProvider: getDefaultLlmProvider(c.env),
+        journalLessons: [],
+      };
 
   let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
@@ -856,7 +883,7 @@ app.post('/api/analyze-stream', async (c) => {
         if (!cancelled) controller.enqueue(sseEvent(event, payload));
       };
       void runIntelligencePipeline(
-        input,
+        analysisInput,
         (stageUpdate) => send('stage', stageUpdate),
         c.env
       ).then((result) => {

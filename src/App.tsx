@@ -491,9 +491,6 @@ export default function App() {
     setActiveStage('wake');
 
     try {
-      if (!user) {
-        throw new Error('Sign in is required for signal analysis. Live market data is available without signing in.');
-      }
       if (!mt5Info.connected) {
         throw new Error('Connect MT5 first. Demo/fallback prices are disabled for signal analysis.');
       }
@@ -554,7 +551,7 @@ export default function App() {
             if (parsed.snapshot && !mt5Info.connected) setSnapshot(parsed.snapshot);
             setActiveSignal(signal);
             setRecentSignals((prev) => [signal, ...prev.filter((s) => s.id !== signal.id)].slice(0, 12));
-            await persistSignal(signal);
+            if (user) await persistSignal(signal);
 
             if (
               settings.webPushEnabled &&

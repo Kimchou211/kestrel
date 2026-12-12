@@ -1,6 +1,6 @@
 # Cloudflare deployment and operations
 
-Kestrel Desk deploys as a Vite-built SPA on Workers Static Assets, with API requests handled first by the Hono Worker. Read-only live market data is available without signing in and is rate-limited per visitor IP; account details, analysis, and user-owned records remain protected by Firebase ID tokens. Neon PostgreSQL is the source of truth for user-owned signals, journal entries, and backtest runs. Do not put credentials in the frontend or commit `.dev.vars` / `.env`.
+Kestrel Desk deploys as a Vite-built SPA on Workers Static Assets, with API requests handled first by the Hono Worker. Read-only live market data and streamed AI analysis using verified live MT5 snapshots are available without signing in and are rate-limited per visitor IP; guest analysis uses the configured default model and does not include private journal lessons. Account details and user-owned records remain protected by Firebase ID tokens. Neon PostgreSQL is the source of truth for user-owned signals, journal entries, and backtest runs. Do not put credentials in the frontend or commit `.dev.vars` / `.env`.
 
 The configured compatibility date is `2026-12-09`, the latest date accepted by the installed/current `wrangler@4.172.1` at validation time. The machine date is `2026-12-10`, but Wrangler rejects that date as unsupported; recheck and advance the date after Cloudflare runtime metadata supports it.
 
