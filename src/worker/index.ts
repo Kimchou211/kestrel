@@ -316,12 +316,33 @@ async function rateLimit(
   bucket: string,
   maxRequests: number
 ): Promise<Response | null> {
-  const user = authenticatedUser(c);
-  const limiter = c.env.RATE_LIMITER.getByName(`${bucket}:${user.uid}`);
+  return rateLimitByKey(c, bucket, maxRequests, authenticatedUser(c).uid);
+}
+
+async function rateLimitByKey(
+  c: Context<AppEnv>,
+  bucket: string,
+  maxRequests: number,
+  key: string
+): Promise<Response | null> {
+  const limiter = c.env.RATE_LIMITER.getByName(`${bucket}:${key}`);
   const allowed = await limiter.consume(maxRequests, 60);
   return allowed ? null : c.json({ error: 'Rate limit exceeded. Try again shortly.' }, 429, {
     'Retry-After': '60',
   });
+}
+
+async function publicRateLimit(
+  c: Context<AppEnv>,
+  bucket: string,
+  maxRequests: number
+): Promise<Response | null> {
+  const ipAddress = c.req.header('cf-connecting-ip') || 'local';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ipAddress));
+  const key = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('');
+  return rateLimitByKey(c, `public:${bucket}`, maxRequests, key);
 }
 
 app.use('/api/*', async (c, next) => {
@@ -338,9 +359,15 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.use('/api/*', async (c, next) => {
+  const publicMarketRead =
+    c.req.method === 'GET' && c.req.path.startsWith('/api/market/');
+  if (publicMarketRead && c.req.header('Authorization')) {
+    return requireFirebaseAuth(c, next);
+  }
   if (
     PUBLIC_PATHS.has(c.req.path) ||
-    c.req.path.startsWith('/api/market-stream/')
+    c.req.path.startsWith('/api/market-stream/') ||
+    publicMarketRead
   ) {
     return next();
   }
@@ -604,6 +631,11 @@ app.post('/api/mt5/connect', async (c) => {
 });
 
 app.get('/api/market/:symbol', async (c) => {
+  const limited = c.req.header('Authorization')
+    ? await rateLimit(c, 'market', 60)
+    : await publicRateLimit(c, 'market', 60);
+  if (limited) return limited;
+
   const symbol = (c.req.param('symbol') || 'XAUUSD').toUpperCase();
   const style = getTradingStyle(c.req.query('style'));
   const timeframe = c.req.query('timeframe') || STYLE_TIMEFRAMES[style]?.[2] || 'M15';
@@ -619,7 +651,9 @@ app.get('/api/market/:symbol', async (c) => {
       bars: '140',
       suffix: c.req.query('suffix') || c.env.MT5_SYMBOL_SUFFIX || '',
     });
-    const terminalPath = c.req.query('terminal_path');
+    const terminalPath = c.req.header('Authorization')
+      ? c.req.query('terminal_path')
+      : c.env.MT5_TERMINAL_PATH?.trim();
     if (terminalPath) query.set('terminal_path', terminalPath);
 
     const response = await fetchBridge(
@@ -691,7 +725,10 @@ app.post('/api/mt5/enrich', async (c) => {
   }
 });
 
-app.get('/api/market-stream/:symbol', (c) => {
+app.get('/api/market-stream/:symbol', async (c) => {
+  const limited = await publicRateLimit(c, 'market-stream', 10);
+  if (limited) return limited;
+
   const symbol = (c.req.param('symbol') || 'XAUUSD').toUpperCase();
   const style = getTradingStyle(c.req.query('style'));
   const timeframe = c.req.query('timeframe') || STYLE_TIMEFRAMES[style]?.[2] || 'M15';

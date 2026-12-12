@@ -20,20 +20,24 @@ export interface Mt5LiveConnectionInfo {
 
 interface Mt5TerminalModalProps {
   open: boolean;
+  authenticated: boolean;
   settings: TraderSettings;
   bridgeUrl: string;
   connectionInfo: Mt5LiveConnectionInfo;
   onClose: () => void;
+  onOpenDesk: () => void;
   onSaveSettings: (next: TraderSettings) => void;
   onConnectionChange: (info: Mt5LiveConnectionInfo) => void;
 }
 
 export const Mt5TerminalModal: React.FC<Mt5TerminalModalProps> = ({
   open,
+  authenticated,
   settings,
   bridgeUrl,
   connectionInfo,
   onClose,
+  onOpenDesk,
   onSaveSettings,
   onConnectionChange,
 }) => {
@@ -146,13 +150,21 @@ export const Mt5TerminalModal: React.FC<Mt5TerminalModalProps> = ({
                 </span>
               </div>
               {connectionInfo.connected ? (
-                <div className="font-mono text-[11px] text-accent tabular-nums">
-                  {connectionInfo.company} · Login {connectionInfo.accountLogin} · {connectionInfo.accountServer} · Equity {connectionInfo.equity?.toLocaleString()} {connectionInfo.currency}
-                </div>
+                connectionInfo.accountLogin !== undefined || connectionInfo.equity !== undefined ? (
+                  <div className="font-mono text-[11px] text-accent tabular-nums">
+                    {connectionInfo.company} · Login {connectionInfo.accountLogin} · {connectionInfo.accountServer} · Equity {connectionInfo.equity?.toLocaleString()} {connectionInfo.currency}
+                  </div>
+                ) : (
+                  <div className="text-slate-400">
+                    Live market stream connected. Account details are not loaded in public mode.
+                  </div>
+                )
               ) : (
                 <div className="text-slate-400">
                   {connectionInfo.error ||
-                    'Charts currently run on the real-time Server Market Stream. Connect your local MT5 Terminal path below to stream broker quotes.'}
+                    (authenticated
+                      ? 'Charts currently run on the real-time Server Market Stream. Connect your local MT5 Terminal path below to stream broker quotes.'
+                      : 'Live market quotes connect automatically on Signal Desk when the configured MT5 bridge is reachable.')}
                 </div>
               )}
             </div>
@@ -160,7 +172,7 @@ export const Mt5TerminalModal: React.FC<Mt5TerminalModalProps> = ({
             {connectionInfo.connected && (
               <Chip size="sm" variant="soft" color="accent">Connected</Chip>
             )}
-            {connectionInfo.connected && (
+            {authenticated && connectionInfo.connected && (
               <Button variant="secondary" size="sm" onPress={handleDisconnect}>
                 Disconnect
               </Button>
@@ -168,7 +180,8 @@ export const Mt5TerminalModal: React.FC<Mt5TerminalModalProps> = ({
           </div>
 
           {/* MT5 Terminal Path & Broker Configuration */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {authenticated ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="sm:col-span-2 block space-y-1.5">
               <span className="font-medium text-slate-300">MT5 Terminal Executable Path (`terminal64.exe`)</span>
               <Input
@@ -238,7 +251,17 @@ export const Mt5TerminalModal: React.FC<Mt5TerminalModalProps> = ({
                 className="font-mono text-xs"
               />
             </label>
-          </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-white/[0.08] bg-[#080A0F] p-4 space-y-2">
+              <p className="text-slate-300">
+                Google sign-in is not required to view live prices. Account switching and account details remain protected.
+              </p>
+              <div className="font-mono text-[11px] text-slate-500">
+                {bridgeUrl || 'MT5_BRIDGE_URL is not configured'}
+              </div>
+            </div>
+          )}
 
           {/* Local Windows/VPS Bridge Setup Instructions */}
           <div className="rounded-xl border border-white/[0.08] bg-[#080A0F] p-4 space-y-3">
@@ -268,10 +291,17 @@ export const Mt5TerminalModal: React.FC<Mt5TerminalModalProps> = ({
           <Button variant="secondary" size="sm" onPress={onClose}>
             Close
           </Button>
-          <Button size="sm" onPress={handleConnect} isDisabled={connecting} className="desk-cta">
-            <PlugZap className="h-3.5 w-3.5" />
-            {connecting ? 'Connecting MT5...' : 'Save Path & Connect MT5'}
-          </Button>
+          {authenticated ? (
+            <Button size="sm" onPress={handleConnect} isDisabled={connecting} className="desk-cta">
+              <PlugZap className="h-3.5 w-3.5" />
+              {connecting ? 'Connecting MT5...' : 'Save Path & Connect MT5'}
+            </Button>
+          ) : (
+            <Button size="sm" onPress={onOpenDesk} className="desk-cta">
+              <PlugZap className="h-3.5 w-3.5" />
+              Open Live Market
+            </Button>
+          )}
         </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

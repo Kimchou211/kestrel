@@ -14,9 +14,9 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@firebase/app": "^0.16.7",
     "@firebase/auth": "^1.13.11",
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.8.0",
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
@@ -24,6 +24,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "eslint": "^10.16.0",
+    "firebase": "^13.5.0",
     "hono": "^5.0.0",
     "jose": "^6.3.1",
     "lightweight-charts": "^5.3.0",

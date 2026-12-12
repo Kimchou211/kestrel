@@ -1,5 +1,5 @@
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from '@firebase/auth';
+import { onAuthStateChanged, signOut, type User } from '@firebase/auth';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Button, Chip, Toast } from '@heroui/react';
 import {
@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { auth, googleAuthProvider } from './lib/firebase';
+import { auth } from './lib/firebase';
 import { apiFetch, responseError } from './lib/api';
 import {
   applyEnvDefaultsIfUnset,
@@ -217,7 +217,7 @@ export default function App() {
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null);
   const marketStream = useMarketStream({
-    enabled: route === 'desk' && Boolean(user),
+    enabled: route === 'desk',
     symbol,
     style,
     timeframe,
@@ -416,7 +416,6 @@ export default function App() {
 
   const fetchMarket = useCallback(
     async (sym: string, sty: TradingStyle, tf: string) => {
-      if (!user) return;
       try {
         const params = new URLSearchParams({
           style: sty,
@@ -443,7 +442,6 @@ export default function App() {
       }
     },
     [
-      user,
       settings.mt5TerminalPath,
       settings.mt5SymbolSuffix,
     ]
@@ -493,6 +491,9 @@ export default function App() {
     setActiveStage('wake');
 
     try {
+      if (!user) {
+        throw new Error('Sign in is required for signal analysis. Live market data is available without signing in.');
+      }
       if (!mt5Info.connected) {
         throw new Error('Connect MT5 first. Demo/fallback prices are disabled for signal analysis.');
       }
@@ -643,10 +644,6 @@ export default function App() {
     }
   };
 
-  const handleSignIn = async () => {
-    await signInWithPopup(auth, googleAuthProvider);
-  };
-
   const handleSignOut = async () => {
     await signOut(auth);
   };
@@ -673,7 +670,6 @@ export default function App() {
           neonConnected={neonConnected}
           onNavigate={navigate}
           onSelectSignal={handleSelectRecentSignal}
-          onSignIn={handleSignIn}
           onSignOut={handleSignOut}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenMt5={() => setMt5ModalOpen(true)}
@@ -996,10 +992,15 @@ export default function App() {
 
         <Mt5TerminalModal
           open={mt5ModalOpen}
+          authenticated={Boolean(user)}
           settings={settings}
           bridgeUrl={runtimeConfig?.mt5Defaults.bridgeUrl || ''}
           connectionInfo={mt5Info}
           onClose={() => setMt5ModalOpen(false)}
+          onOpenDesk={() => {
+            setMt5ModalOpen(false);
+            navigate('desk');
+          }}
           onSaveSettings={handleSaveSettings}
           onConnectionChange={setMt5Info}
         />

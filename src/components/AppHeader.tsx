@@ -40,7 +40,6 @@ interface AppHeaderProps {
   neonConnected: boolean;
   onNavigate: (route: AppRoute) => void;
   onSelectSignal: (signal: DeepSignalResult) => void;
-  onSignIn: () => void;
   onSignOut: () => void;
   onOpenSettings: () => void;
   onOpenMt5: () => void;
@@ -83,7 +82,6 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   neonConnected,
   onNavigate,
   onSelectSignal,
-  onSignIn,
   onSignOut,
   onOpenSettings,
   onOpenMt5,
@@ -441,9 +439,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <button
             type="button"
             className="k-nav-cta"
-            onClick={() => user ? navigateTo('desk') : onSignIn()}
+            onClick={() => navigateTo('desk')}
           >
-            {user ? 'Open Desk' : 'Get started'}
+            Open Desk
           </button>
 
           <button
