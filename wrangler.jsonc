@@ -43,7 +43,7 @@
     "OPENAI_MODEL": "gpt-4o",
     "SELF_HOSTED_LLM_URL": "http://127.0.0.1:11434/v1",
     "SELF_HOSTED_LLM_MODEL": "qwen2.5:7b",
-    "MT5_BRIDGE_URL": "http://127.0.0.1:8765",
+    "MT5_BRIDGE_URL": "https://satellite-search-beside-trustees.trycloudflare.com ",
     "MT5_SYMBOL_SUFFIX": "",
     "MT5_ACCOUNT_SERVER": "",
     "DEFAULT_STRICT_MODE": "true",
